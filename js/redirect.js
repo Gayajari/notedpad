@@ -18,10 +18,15 @@ import { getFirestore, enableIndexedDbPersistence, doc, getDoc } from "https://w
     iframe.scrolling = "no";
     iframe.loading = "lazy";
     // allow-scripts + allow-same-origin: iklan butuh JS untuk render & lapor impresi.
-    // allow-popups + allow-popups-to-escape-sandbox + allow-top-navigation-by-user-activation:
-    // klik manual pengunjung ke iklan tetap berfungsi normal,
-    // tapi script TIDAK BISA memaksa redirect/tab baru tanpa klik.
-    iframe.sandbox = "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation";
+    // allow-popups: klik manual pengunjung ke iklan masih bisa buka tab baru.
+    // SENGAJA TIDAK diberi allow-top-navigation-by-user-activation ataupun
+    // allow-popups-to-escape-sandbox — dua izin itu yang sebelumnya bikin
+    // iklan bisa membajak seluruh halaman (top-level redirect) atau buka
+    // popup "kebal sandbox" hanya dari satu ketukan di mana saja dalam
+    // kotak iklan (banyak jaringan taruh lapisan klik transparan di atas
+    // seluruh iframe). Tanpa dua izin ini, iklan benar-benar tidak bisa
+    // menyerobot navigasi/timer halaman ini maupun buka popup yang leluasa.
+    iframe.sandbox = "allow-scripts allow-same-origin allow-popups";
     iframe.srcdoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;display:flex;align-items:center;justify-content:center;overflow:hidden;}</style></head><body>
       <script>
         atOptions = { 'key': '${zone.key}', 'format': 'iframe', 'height': ${zone.height}, 'width': ${zone.width}, 'params': {} };
