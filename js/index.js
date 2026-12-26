@@ -61,7 +61,18 @@ function buildAdsIframe(zone) {
   iframe.height = String(zone.height);
   iframe.scrolling = "no";
   iframe.loading = "lazy";
-  iframe.sandbox = "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation";
+  // Sandbox diperketat: "allow-scripts allow-same-origin allow-popups" cukup
+  // supaya iklan tetap tampil, lapor impresi, dan masih bisa dibuka di tab
+  // baru kalau user SENGAJA klik. Dua izin yang DIHAPUS ini sengaja dibuang:
+  // - allow-top-navigation-by-user-activation: ini yang bikin ad bisa
+  //   "membajak" seluruh halaman kita (redirect top-level) kalau user tap di
+  //   mana saja di dalam kotak iklan (banyak jaringan taruh lapisan klik
+  //   transparan menutupi seluruh iframe) — inilah penyebab "iklan selayar
+  //   penuh" begitu situs baru dibuka.
+  // - allow-popups-to-escape-sandbox: kalau DIHAPUS, popup yang berhasil
+  //   dibuka ikut kena sandbox yang sama (lumpuh), jadi nggak bisa lanjut
+  //   redirect berantai/popunder di jendela barunya.
+  iframe.sandbox = "allow-scripts allow-same-origin allow-popups";
   iframe.srcdoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;display:flex;align-items:center;justify-content:center;overflow:hidden;}</style></head><body>
     <script>
       atOptions = { 'key': '${zone.key}', 'format': 'iframe', 'height': ${zone.height}, 'width': ${zone.width}, 'params': {} };
@@ -141,23 +152,33 @@ function setupStickyBottomAd() {
   }
 }
 
-/* ================== SOCIAL BAR (lazy-load, sekali per sesi) ==================
+/* ================== SOCIAL BAR (lazy-load, dibatasi per-jam) ==================
    Script social bar dari jaringan iklan dimuat LANGSUNG ke halaman (bukan
    lewat iframe sandbox) karena memang begitu cara kerja format ini — dia
-   butuh akses penuh ke halaman buat nampilin overlay-nya. Yang bisa kita
-   kontrol dari sini cuma KAPAN dan SEBERAPA SERING dia dimuat:
+   butuh akses penuh ke halaman buat nampilin overlay-nya, jadi TIDAK BISA
+   di-sandbox tanpa mematikan fungsinya sama sekali. Yang bisa kita kontrol
+   dari sini cuma KAPAN dan SEBERAPA SERING dia dimuat:
    - Ditunda sampai halaman selesai render + jeda singkat, supaya tidak
      ikut menghambat loading konten utama & foto.
-   - Cuma dimuat SEKALI per sesi tab (sessionStorage), bukan tiap kali
-     elemen ke-render ulang.
-   Soal tampilannya yang "nutup selayar penuh" — itu diatur dari
-   dashboard jaringan iklannya sendiri (pengaturan format/frequency cap),
-   bukan dari kode ini; kode ini cuma bisa mengatur jadwal pemuatannya. */
+   - Dibatasi pakai localStorage + jam cooldown (bukan sessionStorage per
+     tab lagi) — jadi pengunjung yang buka tab/sesi baru dalam jangka
+     waktu cooldown TIDAK langsung disodori lagi, mengurangi keluhan
+     "baru masuk langsung full iklan" pada kunjungan berulang.
+   Soal tampilan overlay-nya sendiri yang "nutup selayar penuh" saat DIA
+   benar-benar tampil — itu diatur dari dashboard jaringan iklannya sendiri
+   (pengaturan format Social Bar / frequency cap di sana), bukan dari kode
+   ini; kode ini cuma bisa mengatur jadwal pemuatan script-nya, bukan
+   perilaku internal overlay yang sudah terlanjur dimuat. */
+const SOCIAL_BAR_COOLDOWN_MS = 6 * 60 * 60 * 1000; // 6 jam — ubah angkanya kalau mau lebih jarang/sering
+
 function loadSocialBarAd() {
   try {
-    if (sessionStorage.getItem("socialBarLoaded") === "1") return;
-    sessionStorage.setItem("socialBarLoaded", "1");
-  } catch (err) {}
+    const last = parseInt(localStorage.getItem("socialBarLastLoad") || "0", 10);
+    if (Date.now() - last < SOCIAL_BAR_COOLDOWN_MS) return;
+    localStorage.setItem("socialBarLastLoad", String(Date.now()));
+  } catch (err) {
+    // localStorage tidak tersedia — tetap lanjut muat (fallback aman)
+  }
   const s = document.createElement("script");
   s.dataset.cfasync = "false";
   s.src = "https://biomanos.org/14/840e169d1e3f86906bb1490d05d95d42";
