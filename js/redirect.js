@@ -9,7 +9,7 @@ import { getFirestore, enableIndexedDbPersistence, doc, getDoc } from "https://w
    bisa "menyerobot" navigasi duluan sebelum timer selesai, dan pengunjung
    nyasar ke halaman iklan alih-alih ke Telegram/WA. */
 (function () {
-  const ADS_ZONE_SQUARE = { key: "8eb886ab4511979ddc3b249d33e34725", width: 300, height: 250 };
+  const ADS_ZONE_SQUARE = { key: "8eb886ab4511979ddc3b249d33e34725", width: 300, height: 250, src: "https://carwheelcn.com/22/8eb886ab4511979ddc3b249d33e34725" };
 
   function buildAdsIframe(zone) {
     const iframe = document.createElement("iframe");
@@ -31,7 +31,7 @@ import { getFirestore, enableIndexedDbPersistence, doc, getDoc } from "https://w
       <script>
         atOptions = { 'key': '${zone.key}', 'format': 'iframe', 'height': ${zone.height}, 'width': ${zone.width}, 'params': {} };
       <\/script>
-      <script src="https://inputoppose.com/${zone.key}/invoke.js"><\/script>
+      <script src="${zone.src}"><\/script>
     </body></html>`;
     return iframe;
   }
