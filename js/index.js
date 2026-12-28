@@ -48,12 +48,15 @@ let currentSort = "terbaru";
 let mainFeedDocsCache = [];
 
 const ADS_EVERY_N_POSTS = 4;
-const ADS_ZONE_SQUARE = { key: "8eb886ab4511979ddc3b249d33e34725", width: 300, height: 250 };
-const ADS_ZONE_LEADERBOARD = { key: "c815dc8b1442b1b2e98cf2ac0376024c", width: 320, height: 50 };
-// TODO: ganti "GANTI_DENGAN_KEY_728x90" dengan key zone 728x90 yang
-// dibuat khusus di dashboard jaringan iklan (tiap ukuran = zone/key
-// terpisah, tidak bisa pakai key 320x50 di atas untuk ukuran ini).
-const ADS_ZONE_LEADERBOARD_DESKTOP = { key: "GANTI_DENGAN_KEY_728x90", width: 728, height: 90 };
+// "src" per zone: tiap zone iklan bisa punya domain/path penyedia sendiri
+// (jaringan iklan ini kadang ganti-ganti domain per zone), jadi nggak satu
+// domain global dipakai utk semua ukuran iklan.
+const ADS_ZONE_SQUARE = { key: "8eb886ab4511979ddc3b249d33e34725", width: 300, height: 250, src: "https://carwheelcn.com/22/8eb886ab4511979ddc3b249d33e34725" };
+const ADS_ZONE_LEADERBOARD = { key: "c815dc8b1442b1b2e98cf2ac0376024c", width: 320, height: 50, src: "https://inputoppose.com/c815dc8b1442b1b2e98cf2ac0376024c/invoke.js" };
+// TODO: ganti "GANTI_DENGAN_KEY_728x90" dan src-nya dengan key+embed zone
+// 728x90 yang dibuat khusus di dashboard jaringan iklan (tiap ukuran =
+// zone/key terpisah, tidak bisa pakai key 320x50 di atas untuk ukuran ini).
+const ADS_ZONE_LEADERBOARD_DESKTOP = { key: "GANTI_DENGAN_KEY_728x90", width: 728, height: 90, src: "https://inputoppose.com/GANTI_DENGAN_KEY_728x90/invoke.js" };
 
 function buildAdsIframe(zone) {
   const iframe = document.createElement("iframe");
@@ -77,7 +80,7 @@ function buildAdsIframe(zone) {
     <script>
       atOptions = { 'key': '${zone.key}', 'format': 'iframe', 'height': ${zone.height}, 'width': ${zone.width}, 'params': {} };
     <\/script>
-    <script src="https://inputoppose.com/${zone.key}/invoke.js"><\/script>
+    <script src="${zone.src}"><\/script>
   </body></html>`;
   return iframe;
 }
